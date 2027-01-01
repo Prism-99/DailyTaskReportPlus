@@ -31,36 +31,44 @@ namespace DailyTasksReport.Tasks
         public virtual void Draw(SpriteBatch b)
         {
         }
-        protected static void DrawBubble(SpriteBatch b, Texture2D texture, Rectangle sourceRectangle,
-        Vector2 destinationPosition)
+
+        // Task positions are already relative to the current player's world viewport.
+        // Convert both the frame and its contents to that player's effective HUD scale.
+        private static Rectangle DrawBubbleFrame(SpriteBatch b, Vector2 position, bool paired)
         {
-            float bubbleBounce = 0;
-            if (_config.BounceBubbles)
-            {
-                bubbleBounce = 4f * (float)Math.Round(Math.Sin(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 250.0), 2);
-            }
-            var r = new Rectangle((int)(destinationPosition.X * Game1.options.zoomLevel/ Game1.options.desiredUIScale), (int)(destinationPosition.Y  * Game1.options.zoomLevel/ Game1.options.desiredUIScale + bubbleBounce),(int)(( Game1.tileSize * 3 / 4) * Game1.options.zoomLevel/ Game1.options.desiredUIScale),
-             ( int)(  (Game1.tileSize * 3 / 4)*Game1.options.zoomLevel/ Game1.options.desiredUIScale));
-             b.Draw(Game1.mouseCursors, r, new Rectangle(141, 465, 20, 24), Color.White * 0.75f);
-            r.Offset(r.Width / 4, r.Height / 6);
-            r.Height /= 2;
-            r.Width /= 2;
-            b.Draw(texture, r, sourceRectangle, Color.White);
+            int height = Game1.tileSize * 3 / 4;
+            int width = paired ? Game1.tileSize : height;
+            position.X -= (width - height) / 2f; // Keep the same center when a second icon appears.
+
+            Vector2 origin = Utility.ModifyCoordinatesForUIScale(position);
+            Vector2 size = Utility.ModifyCoordinatesForUIScale(new Vector2(width, height));
+            if (!paired && _config.BounceBubbles)
+                origin.Y += 4f * (float)Math.Round(Math.Sin(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 250.0), 2);
+
+            var frame = new Rectangle((int)MathF.Round(origin.X), (int)MathF.Round(origin.Y),
+                (int)MathF.Round(size.X), (int)MathF.Round(size.Y));
+            b.Draw(Game1.mouseCursors, frame, new Rectangle(141, 465, 20, 24), Color.White * 0.75f);
+
+            int iconSize = frame.Height / 2;
+            int rowWidth = paired ? 2 * iconSize : iconSize;
+            return new Rectangle(frame.X + (frame.Width - rowWidth) / 2, frame.Y + frame.Height / 6,
+                iconSize, iconSize);
         }
-        protected static void DrawBubble2Icons(SpriteBatch b, Texture2D texture1, Rectangle sourceRectangle1,
-        Texture2D texture2, Rectangle sourceRectangle2, Vector2 destinationPosition)
+
+        protected static void DrawBubble(SpriteBatch b, Texture2D texture, Rectangle sourceRectangle,
+            Vector2 destinationPosition)
         {
-            var r = new Rectangle((int)(destinationPosition.X * Game1.options.zoomLevel) - Game1.tileSize / 4,
-                (int)(destinationPosition.Y * Game1.options.zoomLevel),
-                Game1.tileSize,
-                Game1.tileSize * 3 / 4);
-            b.Draw(Game1.mouseCursors, r, new Rectangle(141, 465, 20, 24), Color.White * 0.75f);
-            r.Offset(r.Width / 6, r.Height / 6);
-            r.Width = (r.Width - Game1.tileSize / 4) / 2;
-            r.Height /= 2;
-            b.Draw(texture1, r, sourceRectangle1, Color.White);
-            r.Offset(r.Width, 0);
-            b.Draw(texture2, r, sourceRectangle2, Color.White);
+            Rectangle icon = DrawBubbleFrame(b, destinationPosition, paired: false);
+            b.Draw(texture, icon, sourceRectangle, Color.White);
+        }
+
+        protected static void DrawBubble2Icons(SpriteBatch b, Texture2D texture1, Rectangle sourceRectangle1,
+            Texture2D texture2, Rectangle sourceRectangle2, Vector2 destinationPosition)
+        {
+            Rectangle icon = DrawBubbleFrame(b, destinationPosition, paired: true);
+            b.Draw(texture1, icon, sourceRectangle1, Color.White);
+            icon.Offset(icon.Width, 0);
+            b.Draw(texture2, icon, sourceRectangle2, Color.White);
         }
     }
 }
